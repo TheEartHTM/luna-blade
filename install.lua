@@ -31,13 +31,14 @@ local FILES = {
     "src/blk/mem_block.lua",
     "src/blk/raid.lua",
     "src/blk/gpt.lua",
-    "src/blk/ramdisk.lua",
+    "src/fs/lunafs_format.lua",
     "src/fs/lunafs.lua",
     "src/fs/bootfs.lua",
     "src/fs/vfs.lua",
     "src/fs/devfs.lua",
     "src/fs/procfs.lua",
     "src/fs/sysfs.lua",
+    "src/kernel/pipe.lua",
     "src/kernel/proc.lua",
     "src/kernel/tty.lua",
     "src/kernel/fd.lua",
@@ -49,6 +50,7 @@ local FILES = {
     "src/pkg/archive.lua",
     "src/pkg/alpm.lua",
     "src/user/shell.lua",
+    "src/user/login.lua",
     "src/user/dust.lua",
     "src/user/micro.lua",
     "src/user/systemctl.lua",
@@ -57,13 +59,20 @@ local FILES = {
     "src/user/bin/cat.lua",
     "src/user/bin/cp.lua",
     "src/user/bin/mv.lua",
+    "src/user/bin/ln.lua",
     "src/user/bin/rm.lua",
     "src/user/bin/mkdir.lua",
     "src/user/bin/touch.lua",
+    "src/user/bin/chmod.lua",
+    "src/user/bin/chown.lua",
     "src/user/bin/grep.lua",
+    "src/user/bin/wc.lua",
+    "src/user/bin/head.lua",
+    "src/user/bin/tail.lua",
     "src/user/bin/df.lua",
     "src/user/bin/free.lua",
     "src/user/bin/uptime.lua",
+    "src/user/bin/sleep.lua",
     "src/user/bin/uname.lua",
     "src/user/bin/hostname.lua",
     "src/user/bin/ps.lua",
@@ -126,14 +135,15 @@ if fs and fs.list then
     table.sort(top)
     for _, name in ipairs(top) do
         if name:match("^mem%d*$") and fs.isDir("/" .. name) then
-            local cap = (cee and cee.getMemoryCapacity and cee.getMemoryCapacity(name)) or 1048576
-            storage[#storage + 1] = { path = name, capacity = cap, online = true }
+            local ok_c, cap = pcall(function() return cee and cee.getMemoryCapacity and cee.getMemoryCapacity(name) end)
+            storage[#storage + 1] = { path = name, capacity = (ok_c and cap) or 1048576, online = true }
         end
     end
 end
 
 local boot_dev = storage[1] or { path = "mem", capacity = 1048576, online = true }
-local volts = (cee and cee.busInfo and cee.busInfo().volts) or 24.0
+local ok_v, binfo = pcall(function() return cee and cee.busInfo and cee.busInfo() end)
+local volts = (ok_v and type(binfo) == "table" and binfo.volts) or 24.0
 
 print("\nStarting lunaiso RAM environment...")
 print("Type 'lunainstall' to install Luna OS to memory modules.")
