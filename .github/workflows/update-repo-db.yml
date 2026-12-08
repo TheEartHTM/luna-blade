@@ -1,0 +1,39 @@
+name: Update dust repository database
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "repo_dist/**/*.dust.pkg"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  reindex:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Reindex dust databases (.db / .files)
+        run: python3 tools/repo_build.py --reindex
+
+      - name: Commit and push updated databases if changed
+        run: |
+          if [ -n "$(git status --porcelain repo_dist/)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add repo_dist/*/*.db repo_dist/*/*.files
+            git commit -m "chore(repo): update dust package databases [skip ci]"
+            git push
+          else
+            echo "Repository databases are already up to date."
+          fi
